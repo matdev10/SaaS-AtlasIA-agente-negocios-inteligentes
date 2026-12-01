@@ -91,11 +91,26 @@ export class AgentsService {
   async update(id: string, companyId: string, data: UpdateAgentDto) {
     const current = await this.findOne(id, companyId);
 
-    const updated = await this.prisma.agent.update({
+    const updateAgent = this.prisma.agent.update({
       where: { id },
       data,
       select: agentSelect,
     });
+
+    // El widget público lee su propio welcomeMessage: se mantiene en sincronía
+    // con el del agente para que el sitio muestre lo mismo que la vista previa.
+    const updated =
+      data.welcomeMessage !== undefined
+        ? (
+            await this.prisma.$transaction([
+              updateAgent,
+              this.prisma.widget.updateMany({
+                where: { agentId: id },
+                data: { welcomeMessage: data.welcomeMessage },
+              }),
+            ])
+          )[0]
+        : await updateAgent;
 
     const configured = isAgentConfigured({
       tone: updated.tone ?? current.tone,

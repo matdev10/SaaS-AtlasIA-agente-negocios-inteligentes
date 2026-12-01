@@ -1,5 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 
+import { AuthGuard } from '../auth/auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
 import { UserRole } from '../generated/prisma/client';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { CompaniesController } from './companies.controller';
@@ -26,7 +29,12 @@ describe('CompaniesController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CompaniesController],
       providers: [{ provide: CompaniesService, useValue: companiesService }],
-    }).compile();
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<CompaniesController>(CompaniesController);
   });

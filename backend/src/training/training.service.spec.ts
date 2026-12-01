@@ -1,7 +1,4 @@
-import {
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { PrismaService } from '../database/prisma.service';
@@ -23,6 +20,10 @@ describe('TrainingService', () => {
     chunk: {
       deleteMany: jest.fn(),
       createMany: jest.fn(),
+    },
+    company: {
+      findFirst: jest.fn(),
+      update: jest.fn(),
     },
   };
 
@@ -50,19 +51,31 @@ describe('TrainingService', () => {
     prisma.document.update.mockResolvedValue({});
     prisma.chunk.deleteMany.mockResolvedValue({});
     prisma.chunk.createMany.mockResolvedValue({ count: 1 });
+    prisma.company.findFirst.mockResolvedValue({
+      id: 'company-1',
+      onboardingStep: 'AGENT_CONFIG',
+      onboardingCompleted: false,
+      onboardingCompletedAt: null,
+    });
+    prisma.company.update.mockResolvedValue({});
     prisma.trainingJob.update.mockResolvedValue({
       id: 'job-1',
       status: 'COMPLETED',
       progress: 100,
     });
 
-    await expect(
-      service.trainDocument('doc-1', 'company-1'),
-    ).resolves.toEqual({
+    await expect(service.trainDocument('doc-1', 'company-1')).resolves.toEqual({
       id: 'job-1',
       status: 'COMPLETED',
       progress: 100,
     });
+    expect(prisma.chunk.createMany).toHaveBeenCalled();
+    expect(prisma.company.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'company-1' },
+        data: { onboardingStep: 'KNOWLEDGE' },
+      }),
+    );
   });
 
   it('rejects documents without extracted text', async () => {

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -177,6 +178,7 @@ export class WidgetsService {
       select: {
         id: true,
         allowedDomains: true,
+        requireLeadForm: true,
         agent: {
           select: {
             id: true,
@@ -215,6 +217,15 @@ export class WidgetsService {
       })
     ) {
       throw new ForbiddenException('Origen no permitido para este widget');
+    }
+
+    if (
+      widget.requireLeadForm &&
+      (!data.visitorName?.trim() || !data.visitorContact?.trim())
+    ) {
+      throw new BadRequestException(
+        'Este widget requiere tus datos de contacto antes de chatear',
+      );
     }
 
     return this.conversationsService.widgetChat({

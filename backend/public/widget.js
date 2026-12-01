@@ -74,14 +74,6 @@
         transform: none;
       }
 
-      #atlasia-root[data-button="bottom-left"] #atlasia-panel {
-        left: 82px;
-        right: auto;
-        bottom: 20px;
-        max-width: calc(100vw - 104px);
-        transform: none;
-      }
-
       #atlasia-root[data-button="bottom-center"] #atlasia-fab {
         left: 50%;
         right: auto;
@@ -93,13 +85,6 @@
         transform: translateX(-50%) translateY(-3px);
       }
 
-      #atlasia-root[data-button="bottom-center"] #atlasia-panel {
-        left: 50%;
-        right: auto;
-        bottom: 82px;
-        transform: translateX(-50%);
-      }
-
       #atlasia-root[data-button="bottom-right"] #atlasia-fab {
         left: auto;
         right: 20px;
@@ -107,12 +92,41 @@
         transform: none;
       }
 
-      #atlasia-root[data-button="bottom-right"] #atlasia-panel {
+      /* Ventana: su lado lo define "position"; si comparte lado con el botón
+         se coloca junto a él, si no, se apoya sobre la línea del botón. */
+      #atlasia-root[data-panel="bottom-left"] #atlasia-panel {
+        left: 20px;
+        right: auto;
+        bottom: 82px;
+        max-width: calc(100vw - 40px);
+        transform: none;
+      }
+
+      #atlasia-root[data-panel="bottom-left"][data-button="bottom-left"] #atlasia-panel {
+        left: 82px;
+        bottom: 20px;
+        max-width: calc(100vw - 104px);
+      }
+
+      #atlasia-root[data-panel="bottom-center"] #atlasia-panel {
+        left: 50%;
+        right: auto;
+        bottom: 82px;
+        transform: translateX(-50%);
+      }
+
+      #atlasia-root[data-panel="bottom-right"] #atlasia-panel {
         left: auto;
+        right: 20px;
+        bottom: 82px;
+        max-width: calc(100vw - 40px);
+        transform: none;
+      }
+
+      #atlasia-root[data-panel="bottom-right"][data-button="bottom-right"] #atlasia-panel {
         right: 82px;
         bottom: 20px;
         max-width: calc(100vw - 104px);
-        transform: none;
       }
 
       #atlasia-fab svg { width: 30px; height: 30px; }
@@ -1082,13 +1096,15 @@
       readSide(config.buttonPosition) ||
       readSide(config.position) ||
       'bottom-right';
+    var side = readSide(config.position) || button;
+    var anchor = button + '|' + side;
     var previous = null;
 
     try {
       previous = localStorage.getItem('atlasia-panel-anchor:' + widgetId);
     } catch (error) {}
 
-    if (previous && previous !== button) {
+    if (previous && previous !== anchor) {
       try {
         localStorage.removeItem(positionKey);
       } catch (error) {}
@@ -1096,10 +1112,11 @@
     }
 
     try {
-      localStorage.setItem('atlasia-panel-anchor:' + widgetId, button);
+      localStorage.setItem('atlasia-panel-anchor:' + widgetId, anchor);
     } catch (error) {}
 
     root.setAttribute('data-button', button);
+    root.setAttribute('data-panel', side);
     if (panel.getAttribute('data-dragged') === 'true') return;
 
     panel.style.left = '';
@@ -1175,11 +1192,30 @@
   var sizeOrder = ['sm', 'md', 'lg'];
   var sizeLabel = { sm: 'Chico', md: 'Mediano', lg: 'Grande' };
 
+  function configuredSize() {
+    var size = state.config && state.config.size;
+    return size === 'sm' || size === 'md' ? size : 'lg';
+  }
+
+  // El redimensionado del visitante solo vale mientras el panel no cambie el
+  // tamaño configurado. En la vista previa siempre se usa el configurado.
   function readSavedSize() {
+    if (previewMode || !state.config) return null;
     try {
       var raw = localStorage.getItem(sizeKey);
-      if (raw === 'sm' || raw === 'md' || raw === 'lg') return raw;
-      if (raw) localStorage.removeItem(sizeKey);
+      if (!raw) return null;
+      var saved = null;
+      try {
+        saved = JSON.parse(raw);
+      } catch (error) {}
+      if (
+        saved &&
+        saved.base === configuredSize() &&
+        (saved.size === 'sm' || saved.size === 'md' || saved.size === 'lg')
+      ) {
+        return saved.size;
+      }
+      localStorage.removeItem(sizeKey);
     } catch (error) {}
     return null;
   }
@@ -1195,10 +1231,13 @@
       'Tamaño ' + sizeLabel[size] + '. Cambiar tamaño',
     );
     resizeHandle.title = sizeLabel[size];
-    if (!persist) return;
+    if (!persist || previewMode || !state.config) return;
 
     try {
-      localStorage.setItem(sizeKey, size);
+      localStorage.setItem(
+        sizeKey,
+        JSON.stringify({ size: size, base: configuredSize() }),
+      );
     } catch (error) {}
   }
 
@@ -1256,6 +1295,21 @@
     }
 
     showLeadError('');
+
+    if (previewMode) {
+      // Vista previa: simula el paso sin guardar un lead real en la base.
+      state.lead = {
+        id: '',
+        name: name,
+        email: email,
+        phone: phone,
+        synced: true,
+      };
+      applyLeadGate();
+      if (state.open && !isTouchDevice()) input.focus();
+      return;
+    }
+
     state.busy = true;
     leadSubmit.disabled = true;
 
@@ -1360,6 +1414,10 @@
     )
       .then(function (res) {
         if (!res.ok) {
+          if (res.status === 400 && state.requireLeadForm) {
+            state.lead = null;
+            applyLeadGate();
+          }
           return res.text().then(function () {
             throw new Error('HTTP ' + res.status);
           });
@@ -1451,11 +1509,7 @@
         addBubble('assistant', welcome);
       }
 
-      applyWidgetSize(
-        readSavedSize() ||
-          (config.size === 'sm' || config.size === 'md' ? config.size : 'lg'),
-        false,
-      );
+      applyWidgetSize(readSavedSize() || configuredSize(), false);
       setMovable(config.movable !== false);
       applyAnchor();
     })

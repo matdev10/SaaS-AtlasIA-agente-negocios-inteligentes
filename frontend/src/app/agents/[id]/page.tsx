@@ -185,6 +185,7 @@ export default function AgentDetailPage() {
   const [publishing, setPublishing] = useState(false);
   const [previewTick, setPreviewTick] = useState(0);
   const [previewWidgetId, setPreviewWidgetId] = useState<string | null>(null);
+  const [widgetStatus, setWidgetStatus] = useState<string | null>(null);
   const [previewChecked, setPreviewChecked] = useState(false);
   const [widgetSize, setWidgetSize] = useState<WidgetSize>("lg");
   const [savingSize, setSavingSize] = useState(false);
@@ -235,6 +236,7 @@ export default function AgentDetailPage() {
     try {
       const widget = await api<{
         id: string;
+        status?: string | null;
         size?: string | null;
         movable?: boolean;
         position?: string | null;
@@ -244,6 +246,7 @@ export default function AgentDetailPage() {
         requireLeadForm?: boolean;
       }>(`/agents/${agentId}/widget`);
       setPreviewWidgetId(widget.id);
+      setWidgetStatus(widget.status ?? null);
       setWidgetSize(
         widget.size === "sm" || widget.size === "md" ? widget.size : "lg",
       );
@@ -281,6 +284,7 @@ export default function AgentDetailPage() {
       setRequireLeadForm(widget.requireLeadForm === true);
     } catch {
       setPreviewWidgetId(null);
+      setWidgetStatus(null);
     } finally {
       setPreviewChecked(true);
     }
@@ -536,8 +540,14 @@ export default function AgentDetailPage() {
         method: "POST",
         body: JSON.stringify({ message: chatMessage, conversationId }),
       });
+      const isSameConversation = result.conversationId === conversationId;
       setConversationId(result.conversationId);
-      setMessages(result.messages);
+      setMessages((prev) => {
+        if (!isSameConversation) return result.messages;
+        const byId = new Map(prev.map((message) => [message.id, message]));
+        for (const message of result.messages) byId.set(message.id, message);
+        return Array.from(byId.values());
+      });
       setChatMessage("");
     } catch (err) {
       setError(
@@ -558,6 +568,7 @@ export default function AgentDetailPage() {
         body: JSON.stringify({ status: "PAUSED" }),
       });
       setAgent(updated);
+      setPreviewTick(Date.now());
       setInfo("Agente desactivado");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo desactivar");
@@ -576,6 +587,7 @@ export default function AgentDetailPage() {
         body: JSON.stringify({ status: "ACTIVE" }),
       });
       setAgent(updated);
+      setPreviewTick(Date.now());
       setInfo("Agente activado");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo activar");
@@ -727,6 +739,7 @@ export default function AgentDetailPage() {
         },
       );
       setPreviewWidgetId(widget.id);
+      setWidgetStatus(widget.status);
       setPreviewTick(Date.now());
       setInfo(`Widget publicado: ${widget.id}`);
     } catch (err) {
@@ -744,6 +757,17 @@ export default function AgentDetailPage() {
     /^prompts?\b/i.test(doc.name.trim()),
   );
   const otherDocs = documents.filter((doc) => !promptDocs.includes(doc));
+
+  // El widget público solo responde si está ACTIVE y el agente también.
+  const widgetStatusLabel = !previewChecked
+    ? "—"
+    : !widgetStatus
+      ? "Sin publicar"
+      : widgetStatus === "ACTIVE"
+        ? agent?.status === "ACTIVE"
+          ? "Activo"
+          : "Publicado · agente inactivo"
+        : "Inactivo";
 
   return (
     <main className={`${styles.page} ${syne.variable} ${dmSans.variable}`}>
@@ -788,7 +812,7 @@ export default function AgentDetailPage() {
             </div>
             <div>
               <dt>Widget</dt>
-              <dd>Estado no disponible</dd>
+              <dd>{widgetStatusLabel}</dd>
             </div>
           </dl>
         </div>

@@ -51,11 +51,18 @@ export class LeadsService {
       lead.email ?? '',
       lead.phone ?? '',
       lead.agent.name,
-      lead.createdAt.toISOString(),
+      formatCsvDate(lead.createdAt),
       lead.notes ?? '',
     ]);
 
-    return `\uFEFF${[header, ...rows].map((row) => row.map(csvCell).join(',')).join('\n')}\n`;
+    // BOM UTF-8 + ';' + CRLF: Excel en configuraci\u00F3n regional espa\u00F1ola usa
+    // ';' como separador de listas y necesita el BOM para leer tildes y \u00F1.
+    // No se usa la l\u00EDnea "sep=;" porque hace que Excel ignore el BOM.
+    const body = [header, ...rows]
+      .map((row) => row.map(csvCell).join(CSV_SEPARATOR))
+      .join('\r\n');
+
+    return `\uFEFF${body}\r\n`;
   }
 
   async createPublic(
@@ -64,8 +71,8 @@ export class LeadsService {
     requestOrigin?: string,
   ) {
     const widget = await this.loadPublicWidget(widgetId, requestOrigin);
-    const email = data.email;
-    const phone = data.phone;
+    const email = data.email?.toLowerCase();
+    const phone = data.phone ? normalizePhone(data.phone) : undefined;
 
     if (!email && !phone) {
       throw new BadRequestException('Indicá un correo o un WhatsApp');
@@ -75,28 +82,71 @@ export class LeadsService {
       throw new BadRequestException('El teléfono es demasiado corto');
     }
 
+    const companyId = widget.agent.companyId;
+    const agentId = widget.agent.id;
     const conversationId = await this.resolveConversation(
-      widget.agent.companyId,
-      widget.agent.id,
+      companyId,
+      agentId,
       data.conversationId,
     );
 
+    const publicSelect = {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+    } as const;
+
+    // Evita duplicados: si el mismo contacto (correo o teléfono) ya dejó sus
+    // datos con este agente, se reutiliza el lead y solo se completan huecos.
+    const existing = await this.prisma.lead.findFirst({
+      where: {
+        companyId,
+        agentId,
+        OR: [
+          ...(email
+            ? [{ email: { equals: email, mode: 'insensitive' as const } }]
+            : []),
+          ...(phone ? [{ phone }] : []),
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        notes: true,
+        conversationId: true,
+      },
+    });
+
+    if (existing) {
+      return this.prisma.lead.update({
+        where: { id: existing.id },
+        data: {
+          name: data.name,
+          ...(!existing.email && email ? { email } : {}),
+          ...(!existing.phone && phone ? { phone } : {}),
+          ...(!existing.notes && data.notes ? { notes: data.notes } : {}),
+          ...(!existing.conversationId && conversationId
+            ? { conversationId }
+            : {}),
+        },
+        select: publicSelect,
+      });
+    }
+
     return this.prisma.lead.create({
       data: {
-        companyId: widget.agent.companyId,
-        agentId: widget.agent.id,
+        companyId,
+        agentId,
         conversationId,
         name: data.name,
         email,
         phone,
         notes: data.notes,
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-      },
+      select: publicSelect,
     });
   }
 
@@ -223,6 +273,25 @@ export class LeadsService {
   }
 }
 
-function csvCell(value: string) {
-  return `"${value.replace(/"/g, '""')}"`;
+const CSV_SEPARATOR = ';';
+
+/** Deja solo dígitos y un '+' inicial: "+56 9 1234-5678" → "+56912345678". */
+export function normalizePhone(value: string) {
+  const trimmed = value.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  return trimmed.startsWith('+') ? `+${digits}` : digits;
+}
+
+function formatCsvDate(date: Date) {
+  // "YYYY-MM-DD HH:mm" (UTC): Excel lo reconoce como fecha, a diferencia del ISO con "T".
+  return date.toISOString().slice(0, 16).replace('T', ' ');
+}
+
+const PHONE_LIKE = /^\+?[\d\s()-]+$/;
+
+export function csvCell(value: string) {
+  // Neutraliza inyección de fórmulas (los datos vienen de un formulario público).
+  const guarded =
+    /^[=+\-@\t\r]/.test(value) && !PHONE_LIKE.test(value) ? `'${value}` : value;
+  return `"${guarded.replace(/"/g, '""')}"`;
 }

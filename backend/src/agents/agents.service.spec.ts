@@ -22,6 +22,12 @@ describe('AgentsService', () => {
       update: jest.fn(),
       count: jest.fn(),
     },
+    widget: {
+      updateMany: jest.fn(),
+    },
+    $transaction: jest.fn((operations: Promise<unknown>[]) =>
+      Promise.all(operations),
+    ),
   };
 
   beforeEach(async () => {
@@ -109,6 +115,33 @@ describe('AgentsService', () => {
       await expect(
         service.update('agent-1', 'company-1', { tone: 'formal' }),
       ).resolves.toEqual({ ...agent, tone: 'formal' });
+      expect(prisma.widget.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('syncs the welcome message to the widget', async () => {
+      const agent = {
+        id: 'agent-1',
+        companyId: 'company-1',
+        name: 'Soporte',
+        welcomeMessage: 'Hola',
+      };
+
+      prisma.agent.findFirst.mockResolvedValue(agent);
+      prisma.agent.update.mockResolvedValue({
+        ...agent,
+        welcomeMessage: 'Bienvenido',
+      });
+      prisma.widget.updateMany.mockResolvedValue({ count: 1 });
+
+      await expect(
+        service.update('agent-1', 'company-1', {
+          welcomeMessage: 'Bienvenido',
+        }),
+      ).resolves.toEqual({ ...agent, welcomeMessage: 'Bienvenido' });
+      expect(prisma.widget.updateMany).toHaveBeenCalledWith({
+        where: { agentId: 'agent-1' },
+        data: { welcomeMessage: 'Bienvenido' },
+      });
     });
   });
 

@@ -121,10 +121,12 @@ export default function LeadsPage() {
       <section className={dash.card}>
         <div className={styles.tools}>
           <div>
+            <Link href="/dashboard" className={styles.backLink}>
+              <span aria-hidden="true">←</span> Volver al panel
+            </Link>
             <h1 className={styles.title}>Prospectos</h1>
             <p className={dash.muted}>
-              Contactos que dejaron sus datos en el chat.{' '}
-              <Link href="/dashboard">Volver al panel</Link>
+              Contactos que dejaron sus datos en el chat.
             </p>
           </div>
           <label className={styles.filter}>

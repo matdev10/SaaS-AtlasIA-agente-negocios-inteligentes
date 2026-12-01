@@ -137,22 +137,29 @@ export class ConversationsService {
       conversationId = created.id;
     }
 
-    const history = await this.prisma.message.findMany({
-      where: { conversationId },
-      orderBy: { createdAt: 'asc' },
-      take: 16,
-      select: {
-        role: true,
-        content: true,
-      },
-    });
+    const messageSelect = {
+      id: true,
+      role: true,
+      content: true,
+      createdAt: true,
+    } as const;
 
-    await this.prisma.message.create({
+    const history = (
+      await this.prisma.message.findMany({
+        where: { conversationId },
+        orderBy: { createdAt: 'desc' },
+        take: 16,
+        select: messageSelect,
+      })
+    ).reverse();
+
+    const visitorMessage = await this.prisma.message.create({
       data: {
         conversationId,
         role: MessageRole.VISITOR,
         content: input.message,
       },
+      select: messageSelect,
     });
 
     const retrieved = await this.retrieveRelevantChunks(
@@ -197,12 +204,13 @@ export class ConversationsService {
         hasKnowledge: retrieved.hasKnowledge,
       });
 
-    await this.prisma.message.create({
+    const assistantMessage = await this.prisma.message.create({
       data: {
         conversationId,
         role: MessageRole.ASSISTANT,
         content: assistantContent,
       },
+      select: messageSelect,
     });
 
     if (input.channel === ConversationChannel.TEST_CHAT) {
@@ -214,16 +222,7 @@ export class ConversationsService {
       );
     }
 
-    const messages = await this.prisma.message.findMany({
-      where: { conversationId },
-      orderBy: { createdAt: 'asc' },
-      select: {
-        id: true,
-        role: true,
-        content: true,
-        createdAt: true,
-      },
-    });
+    const messages = [...history, visitorMessage, assistantMessage];
 
     return {
       conversationId,
