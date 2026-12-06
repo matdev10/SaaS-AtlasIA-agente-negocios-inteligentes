@@ -4,7 +4,8 @@ describe('composeConversationalReply', () => {
   const agent = {
     name: 'Agente principal',
     tone: 'Cercano y amable',
-    instructions: 'Responde únicamente con información de la base de conocimiento.',
+    instructions:
+      'Responde únicamente con información de la base de conocimiento.',
     companyName: 'Millwords',
   };
 
@@ -92,7 +93,8 @@ Nuvcore es una marca tecnológica que busca transformar necesidades reales en so
       message: 'cuanto cuesta?',
       chunks: [
         {
-          content: '- Desarrollo de páginas web.\n- Consultoría y orientación tecnológica.',
+          content:
+            '- Desarrollo de páginas web.\n- Consultoría y orientación tecnológica.',
         },
       ],
       hasKnowledge: true,

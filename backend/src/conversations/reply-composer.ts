@@ -24,7 +24,8 @@ type Intent =
 const INTENT_PATTERNS: Array<{ intent: Intent; pattern: RegExp }> = [
   {
     intent: 'greeting',
-    pattern: /^(hola|buenas|buen[oa]s?\s+d[ií]as|hey|hi|hello|qué tal|que tal)\b/i,
+    pattern:
+      /^(hola|buenas|buen[oa]s?\s+d[ií]as|hey|hi|hello|qué tal|que tal)\b/i,
   },
   {
     intent: 'thanks',
@@ -32,7 +33,8 @@ const INTENT_PATTERNS: Array<{ intent: Intent; pattern: RegExp }> = [
   },
   {
     intent: 'company_name',
-    pattern: /\b(c[oó]mo se llama|nombre de (la )?empresa|qu[eé] empresa|compa[nñ][ií]a)\b/i,
+    pattern:
+      /\b(c[oó]mo se llama|nombre de (la )?empresa|qu[eé] empresa|compa[nñ][ií]a)\b/i,
   },
   {
     intent: 'hours',
@@ -40,15 +42,18 @@ const INTENT_PATTERNS: Array<{ intent: Intent; pattern: RegExp }> = [
   },
   {
     intent: 'contact',
-    pattern: /\b(contacto|tel[eé]fono|email|correo|whatsapp|ubicaci[oó]n|direcci[oó]n)\b/i,
+    pattern:
+      /\b(contacto|tel[eé]fono|email|correo|whatsapp|ubicaci[oó]n|direcci[oó]n)\b/i,
   },
   {
     intent: 'services',
-    pattern: /\b(venden|ofrecen|servicios?|productos?|hacen|soluciones?|trabajan|precio|costo|planes?)\b/i,
+    pattern:
+      /\b(venden|ofrecen|servicios?|productos?|hacen|soluciones?|trabajan|precio|costo|planes?)\b/i,
   },
   {
     intent: 'about',
-    pattern: /\b(qui[eé]nes? son|sobre ustedes|marca|valores?|misi[oó]n|visi[oó]n|identidad)\b/i,
+    pattern:
+      /\b(qui[eé]nes? son|sobre ustedes|marca|valores?|misi[oó]n|visi[oó]n|identidad)\b/i,
   },
 ];
 
@@ -61,7 +66,9 @@ function detectIntent(message: string): Intent {
   return 'general';
 }
 
-function toneStyle(tone?: string | null): 'warm' | 'formal' | 'direct' | 'neutral' {
+function toneStyle(
+  tone?: string | null,
+): 'warm' | 'formal' | 'direct' | 'neutral' {
   const value = (tone ?? '').toLowerCase();
   if (/formal|preciso/.test(value)) return 'formal';
   if (/directo|conciso/.test(value)) return 'direct';
@@ -118,7 +125,9 @@ export function composeConversationalReply(input: {
   }
 
   const kind = questionKind(input.message);
-  const facts = input.hasKnowledge ? answerFacts(input.chunks, input.message) : [];
+  const facts = input.hasKnowledge
+    ? answerFacts(input.chunks, input.message)
+    : [];
 
   if (facts.length === 0) {
     if (!input.hasKnowledge) {
@@ -140,9 +149,7 @@ export function composeConversationalReply(input: {
   }
 
   if (kind === 'services' && facts.length >= 2) {
-    return (
-      'Atlas IA es un sistema de inteligencia artificial. Está diseñado para responder solo con información predeterminada: la que la empresa cargó y entrenó. No inventa datos. Si no encuentra la respuesta, lo dice con claridad y puede derivarte con una persona.'
-    );
+    return 'Atlas IA es un sistema de inteligencia artificial. Está diseñado para responder solo con información predeterminada: la que la empresa cargó y entrenó. No inventa datos. Si no encuentra la respuesta, lo dice con claridad y puede derivarte con una persona.';
   }
 
   const summary = facts.join('. ');

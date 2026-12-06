@@ -47,8 +47,8 @@
       #atlasia-fab {
         position: fixed;
         z-index: 2147483001;
-        right: 20px;
-        bottom: 20px;
+        right: 24px;
+        bottom: 24px;
         width: 50px;
         height: 50px;
         display: grid;
@@ -68,16 +68,16 @@
       }
 
       #atlasia-root[data-button="bottom-left"] #atlasia-fab {
-        left: 20px;
+        left: 24px;
         right: auto;
-        bottom: 20px;
+        bottom: 24px;
         transform: none;
       }
 
       #atlasia-root[data-button="bottom-center"] #atlasia-fab {
         left: 50%;
         right: auto;
-        bottom: 20px;
+        bottom: 24px;
         transform: translateX(-50%);
       }
 
@@ -87,46 +87,47 @@
 
       #atlasia-root[data-button="bottom-right"] #atlasia-fab {
         left: auto;
-        right: 20px;
-        bottom: 20px;
+        right: 24px;
+        bottom: 24px;
         transform: none;
       }
 
-      /* Ventana: su lado lo define "position"; si comparte lado con el botón
-         se coloca junto a él, si no, se apoya sobre la línea del botón. */
+      /* Ventana: su lado lo define "position" y siempre se abre por encima
+         del botón (24px de margen al borde + botón de 50-54px + aire = 92px),
+         para no encimarse con otros botones flotantes del sitio. */
       #atlasia-root[data-panel="bottom-left"] #atlasia-panel {
-        left: 20px;
+        left: 24px;
         right: auto;
-        bottom: 82px;
-        max-width: calc(100vw - 40px);
+        bottom: 92px;
+        max-width: calc(100vw - 48px);
         transform: none;
       }
 
       #atlasia-root[data-panel="bottom-left"][data-button="bottom-left"] #atlasia-panel {
-        left: 82px;
-        bottom: 20px;
-        max-width: calc(100vw - 104px);
+        left: 24px;
+        bottom: 92px;
+        max-width: calc(100vw - 48px);
       }
 
       #atlasia-root[data-panel="bottom-center"] #atlasia-panel {
         left: 50%;
         right: auto;
-        bottom: 82px;
+        bottom: 92px;
         transform: translateX(-50%);
       }
 
       #atlasia-root[data-panel="bottom-right"] #atlasia-panel {
         left: auto;
-        right: 20px;
-        bottom: 82px;
-        max-width: calc(100vw - 40px);
+        right: 24px;
+        bottom: 92px;
+        max-width: calc(100vw - 48px);
         transform: none;
       }
 
       #atlasia-root[data-panel="bottom-right"][data-button="bottom-right"] #atlasia-panel {
-        right: 82px;
-        bottom: 20px;
-        max-width: calc(100vw - 104px);
+        right: 24px;
+        bottom: 92px;
+        max-width: calc(100vw - 48px);
       }
 
       #atlasia-fab svg { width: 30px; height: 30px; }
@@ -134,10 +135,10 @@
       #atlasia-panel {
         position: fixed;
         z-index: 2147483000;
-        right: 82px;
-        bottom: 20px;
+        right: 24px;
+        bottom: 92px;
         width: min(400px, calc(100vw - 24px));
-        height: min(650px, calc(100dvh - 115px));
+        height: min(650px, calc(100dvh - 116px));
         display: none;
         flex-direction: column;
         overflow: hidden;
@@ -525,12 +526,12 @@
       }
 
       @media(max-width:480px) {
-        #atlasia-fab { right: 84px; bottom: 16px; width: 54px; height: 54px; }
+        #atlasia-fab { width: 54px; height: 54px; }
         #atlasia-panel {
           right: 12px;
-          bottom: 80px;
+          bottom: 92px;
           width: calc(100vw - 24px);
-          height: min(620px,calc(100dvh - 96px));
+          height: min(620px,calc(100dvh - 116px));
           border-radius: 10px;
         }
         #atlasia-intro { padding: 14px 15px 9px; }
@@ -541,7 +542,7 @@
 
       #atlasia-panel[data-size="sm"] {
   width: min(280px, calc(100vw - 24px));
-  height: min(380px, calc(100dvh - 96px));
+  height: min(380px, calc(100dvh - 116px));
 }
 
 /* Compactar por dentro (las fuentes quedan legibles, no se escalan) */
@@ -565,12 +566,12 @@
 
       #atlasia-panel[data-size="md"] {
         width: min(340px, calc(100vw - 24px));
-        height: min(520px, calc(100dvh - 96px));
+        height: min(520px, calc(100dvh - 116px));
       }
 
       #atlasia-panel[data-size="lg"] {
         width: min(400px, calc(100vw - 24px));
-        height: min(650px, calc(100dvh - 96px));
+        height: min(650px, calc(100dvh - 116px));
       }
 
       @media(prefers-reduced-motion:reduce) {

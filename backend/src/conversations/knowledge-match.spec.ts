@@ -15,10 +15,7 @@ describe('rankKnowledgeChunks', () => {
   };
 
   it('ranks the service list above the prompt preamble', () => {
-    const ranked = rankKnowledgeChunks(
-      [intro, services, intro],
-      'que venden?',
-    );
+    const ranked = rankKnowledgeChunks([intro, services, intro], 'que venden?');
 
     expect(ranked[0]).toBe(services);
     expect(ranked.filter((chunk) => chunk.id === 'intro')).toHaveLength(0);

@@ -1,11 +1,16 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
 
 import { softAdvanceOnboarding } from '../companies/onboarding';
 import { PrismaService } from '../database/prisma.service';
+import {
+  EmbeddingsService,
+  toVectorLiteral,
+} from '../embeddings/embeddings.service';
 import {
   ConversationChannel,
   ConversationStatus,
@@ -14,15 +19,23 @@ import {
 } from '../generated/prisma/client';
 import { OnboardingStep } from '../generated/prisma/enums';
 import { TestChatDto } from './dto/test-chat.dto';
+import {
+  mergeHybridResults,
+  RETRIEVAL_LIMIT,
+  type SemanticMatch,
+} from './hybrid-retrieval';
 import { LlmChatService } from './llm-chat.service';
 import { rankKnowledgeChunks } from './knowledge-match';
 import { composeConversationalReply } from './reply-composer';
 
 @Injectable()
 export class ConversationsService {
+  private readonly logger = new Logger(ConversationsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly llmChat: LlmChatService,
+    private readonly embeddings: EmbeddingsService,
   ) {}
 
   async testChat(companyId: string, agentId: string, data: TestChatDto) {
@@ -43,6 +56,7 @@ export class ConversationsService {
     conversationId?: string;
     visitorName?: string;
     visitorContact?: string;
+    requireLeadForm?: boolean;
   }) {
     return this.chat({
       companyId: input.companyId,
@@ -53,6 +67,7 @@ export class ConversationsService {
       requireActiveAgent: true,
       visitorName: input.visitorName,
       visitorContact: input.visitorContact,
+      requireLeadForm: input.requireLeadForm ?? false,
     });
   }
 
@@ -67,6 +82,7 @@ export class ConversationsService {
     requireActiveAgent: boolean;
     visitorName?: string;
     visitorContact?: string;
+    requireLeadForm?: boolean;
   }) {
     const agent = await this.prisma.agent.findFirst({
       where: {
@@ -107,6 +123,10 @@ export class ConversationsService {
     }
 
     let conversationId = input.conversationId;
+    // El widget crea el lead antes de que exista la conversación y lo enlaza
+    // después (PATCH del lead), así que también cuenta el contacto que llega
+    // en el propio chat o que quedó guardado en la conversación.
+    let hasLead = Boolean(input.visitorContact?.trim());
 
     if (conversationId) {
       const existing = await this.prisma.conversation.findFirst({
@@ -116,12 +136,21 @@ export class ConversationsService {
           agentId: input.agentId,
           channel: input.channel,
         },
-        select: { id: true },
+        select: {
+          id: true,
+          visitorContact: true,
+          _count: { select: { leads: true } },
+        },
       });
 
       if (!existing) {
         throw new NotFoundException('Conversación no encontrada');
       }
+
+      hasLead =
+        hasLead ||
+        existing._count.leads > 0 ||
+        Boolean(existing.visitorContact?.trim());
     } else {
       const created = await this.prisma.conversation.create({
         data: {
@@ -193,6 +222,10 @@ export class ConversationsService {
               : ('assistant' as const),
           content: message.content,
         })),
+      visitor: {
+        hasLead,
+        requireLeadForm: input.requireLeadForm ?? false,
+      },
     });
 
     const assistantContent =
@@ -342,9 +375,99 @@ export class ConversationsService {
       return { chunks: [], hasKnowledge: false };
     }
 
+    const semantic = await this.semanticSearch(agentId, message);
+
+    if (!semantic) {
+      return {
+        chunks: rankKnowledgeChunks(chunks, message),
+        hasKnowledge: true,
+      };
+    }
+
     return {
-      chunks: rankKnowledgeChunks(chunks, message),
+      chunks: mergeHybridResults({
+        semantic: semantic.matches,
+        chunks,
+        pendingIds: semantic.pendingIds,
+        message,
+      }),
       hasKnowledge: true,
     };
+  }
+
+  /**
+   * Búsqueda por similitud coseno con pgvector. Devuelve `null` cuando hay
+   * que usar solo palabras clave: sin API key, sin chunks con embedding o si
+   * falla OpenAI/la consulta.
+   */
+  private async semanticSearch(
+    agentId: string,
+    message: string,
+  ): Promise<{ matches: SemanticMatch[]; pendingIds: Set<string> } | null> {
+    if (!this.embeddings.isEnabled()) {
+      return null;
+    }
+
+    try {
+      const [coverage] = await this.prisma.$queryRaw<
+        Array<{ embedded: number | bigint; pending: string[] | null }>
+      >`
+        SELECT
+          COUNT(*) FILTER (WHERE c."embedding" IS NOT NULL) AS embedded,
+          ARRAY_AGG(c."id"::text) FILTER (WHERE c."embedding" IS NULL) AS pending
+        FROM "chunks" c
+        JOIN "documents" d ON d."id" = c."documentId"
+        JOIN "knowledge_bases" kb ON kb."id" = d."knowledgeBaseId"
+        WHERE kb."agentId" = ${agentId}::uuid
+          AND d."status" = 'PROCESSED'
+      `;
+
+      // Nada entrenado con embeddings todavía: no vale la pena llamar a OpenAI.
+      if (!coverage || Number(coverage.embedded) === 0) {
+        return null;
+      }
+      const pending = coverage.pending ?? [];
+
+      const vector = await this.embeddings.embed(message);
+      if (!vector) {
+        return null;
+      }
+
+      const literal = toVectorLiteral(vector);
+      const rows = await this.prisma.$queryRaw<
+        Array<{
+          id: string;
+          documentId: string;
+          content: string;
+          similarity: number;
+        }>
+      >`
+        SELECT c."id", c."documentId", c."content",
+               1 - (c."embedding" <=> ${literal}::vector) AS similarity
+        FROM "chunks" c
+        JOIN "documents" d ON d."id" = c."documentId"
+        JOIN "knowledge_bases" kb ON kb."id" = d."knowledgeBaseId"
+        WHERE kb."agentId" = ${agentId}::uuid
+          AND d."status" = 'PROCESSED'
+          AND c."embedding" IS NOT NULL
+        ORDER BY c."embedding" <=> ${literal}::vector
+        LIMIT ${RETRIEVAL_LIMIT}
+      `;
+
+      return {
+        matches: rows.map((row) => ({
+          ...row,
+          similarity: Number(row.similarity),
+        })),
+        pendingIds: new Set(pending),
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Búsqueda semántica falló, se usan palabras clave: ${
+          error instanceof Error ? error.message : 'error desconocido'
+        }`,
+      );
+      return null;
+    }
   }
 }

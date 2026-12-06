@@ -235,6 +235,7 @@ export class WidgetsService {
       conversationId: data.conversationId,
       visitorName: data.visitorName,
       visitorContact: data.visitorContact,
+      requireLeadForm: widget.requireLeadForm,
     });
   }
 

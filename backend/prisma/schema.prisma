@@ -225,9 +225,11 @@ model Chunk {
   content    String
   sortOrder  Int
   tokenCount Int?
-  // pgvector support is prepared here; enabling the extension happens in migrations.
-  // text-embedding-3-large uses 3072 dimensions by default.
-  embedding Unsupported("vector(3072)")?
+  // pgvector: text-embedding-3-small (1536 dims). La extensión y el índice
+  // HNSW (vector_cosine_ops) "chunks_embedding_hnsw_idx" se crean por SQL en
+  // la migración 20261206163035_chunk_embedding_1536; si una migración futura
+  // intenta borrarlo (Prisma no lo ve en el schema), quitar ese DROP INDEX.
+  embedding Unsupported("vector(1536)")?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

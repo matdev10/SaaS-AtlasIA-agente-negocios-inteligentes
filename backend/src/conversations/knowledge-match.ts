@@ -2,7 +2,13 @@ export type KnowledgeChunk = {
   content: string;
 };
 
-type QuestionKind = 'services' | 'about' | 'contact' | 'hours' | 'price' | 'general';
+type QuestionKind =
+  | 'services'
+  | 'about'
+  | 'contact'
+  | 'hours'
+  | 'price'
+  | 'general';
 
 const STOPWORDS = new Set([
   'que',
@@ -68,13 +74,21 @@ function tokens(text: string): string[] {
 
 export function questionKind(message: string): QuestionKind {
   const value = fold(message);
-  if (/\b(precio|precios|costo|costos|valor|tarifa|tarifas|cuanto|cuesta|valen)\b/.test(value)) {
+  if (
+    /\b(precio|precios|costo|costos|valor|tarifa|tarifas|cuanto|cuesta|valen)\b/.test(
+      value,
+    )
+  ) {
     return 'price';
   }
   if (/\b(horario|horarios|abren|cierran|atienden)\b/.test(value)) {
     return 'hours';
   }
-  if (/\b(contacto|telefono|correo|email|whatsapp|direccion|ubicacion)\b/.test(value)) {
+  if (
+    /\b(contacto|telefono|correo|email|whatsapp|direccion|ubicacion)\b/.test(
+      value,
+    )
+  ) {
     return 'contact';
   }
   if (
@@ -85,7 +99,9 @@ export function questionKind(message: string): QuestionKind {
     return 'services';
   }
   if (
-    /\b(trata|tratan|dedican|quienes|negocio|empresa|compania|marca)\b/.test(value)
+    /\b(trata|tratan|dedican|quienes|negocio|empresa|compania|marca)\b/.test(
+      value,
+    )
   ) {
     return 'about';
   }
@@ -202,7 +218,10 @@ function collectFacts(chunks: KnowledgeChunk[], message: string): Fact[] {
 
     for (const raw of lines) {
       const heading = fold(raw);
-      if (/^#{1,6}\s/.test(raw) || /^[A-ZÁÉÍÓÚ0-9][A-ZÁÉÍÓÚ0-9 .—-]{8,}$/.test(raw.trim())) {
+      if (
+        /^#{1,6}\s/.test(raw) ||
+        /^[A-ZÁÉÍÓÚ0-9][A-ZÁÉÍÓÚ0-9 .—-]{8,}$/.test(raw.trim())
+      ) {
         inServiceSection = /servicio/.test(heading);
       }
 
@@ -219,9 +238,8 @@ function collectFacts(chunks: KnowledgeChunk[], message: string): Fact[] {
       const bullet = isServiceBullet(raw, cleaned);
       const completeBullet =
         /^\s*[-*•]\s+/.test(raw) && /[.!?…)]$/.test(raw.trim());
-      const startsOffering = /^(desarr|automat|asisten|integr|consult|pagina)/.test(
-        folded,
-      );
+      const startsOffering =
+        /^(desarr|automat|asisten|integr|consult|pagina)/.test(folded);
       let score = 0;
 
       for (const term of required) {
@@ -234,7 +252,10 @@ function collectFacts(chunks: KnowledgeChunk[], message: string): Fact[] {
           score += 1;
         }
       }
-      if (kind === 'services' && SERVICE_STEMS.some((stem) => folded.includes(stem))) {
+      if (
+        kind === 'services' &&
+        SERVICE_STEMS.some((stem) => folded.includes(stem))
+      ) {
         score += 2;
       }
       if (kind === 'services' && completeBullet && inServiceSection) {
@@ -273,7 +294,10 @@ function collectFacts(chunks: KnowledgeChunk[], message: string): Fact[] {
   return facts;
 }
 
-export function answerFacts(chunks: KnowledgeChunk[], message: string): string[] {
+export function answerFacts(
+  chunks: KnowledgeChunk[],
+  message: string,
+): string[] {
   const kind = questionKind(message);
   const facts = collectFacts(chunks, message);
   const picked: Fact[] = [];
@@ -283,7 +307,9 @@ export function answerFacts(chunks: KnowledgeChunk[], message: string): string[]
     kind === 'services'
       ? facts.filter((fact) => fact.bullet)
       : kind === 'about'
-        ? facts.filter((fact) => !fact.bullet && lineMatchesKind(fact.text, 'about'))
+        ? facts.filter(
+            (fact) => !fact.bullet && lineMatchesKind(fact.text, 'about'),
+          )
         : facts;
 
   const pool = prefer.length > 0 ? prefer : kind === 'services' ? facts : [];

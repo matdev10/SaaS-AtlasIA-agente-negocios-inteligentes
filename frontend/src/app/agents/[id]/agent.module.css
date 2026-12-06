@@ -454,7 +454,7 @@
   flex-direction: column;
   height: auto;
   min-height: calc(100vh - 2rem);
-  padding: 1rem;
+  padding: 1rem 1rem 1.75rem;
 
   border: 1px solid #241c36;
   border-radius: 20px;
@@ -480,8 +480,11 @@
 
 .agentPane .previewFrame {
   flex: 1 0 auto;
-  height: 620px;
-  min-height: 620px;
+  /* El widget "lg" mide 650px y se abre a 92px del borde inferior
+     (encima del botón): con menos alto se recorta el footer cuando
+     el formulario de leads está desplegado. */
+  height: 800px;
+  min-height: 800px;
   border: 0;
 }
 
