@@ -1,0 +1,8 @@
+{
+  "name": "atlasia-widget",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "node build.js"
+  }
+}

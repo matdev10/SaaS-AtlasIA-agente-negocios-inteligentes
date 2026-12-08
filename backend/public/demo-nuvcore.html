@@ -11,9 +11,325 @@
         min-height: 100%;
         background: #07060b;
       }
+      body {
+        color: #f4f4f5;
+        font: 14px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+        color-scheme: dark;
+      }
+      [hidden] { display: none !important; }
+
+      /* Columna izquierda */
+      #demo-intro {
+        max-width: 540px;
+        padding: 48px;
+      }
+
+      .demo-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        color: #a1a1aa;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .08em;
+      }
+
+      .demo-badge::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: #55e5a0;
+        border-radius: 50%;
+      }
+
+      #demo-intro h1 {
+        margin: 20px 0 12px;
+        font-size: 32px;
+        line-height: 1.2;
+        letter-spacing: -.02em;
+      }
+
+      .demo-subtitle {
+        margin: 0;
+        color: #a1a1aa;
+        font-size: 15px;
+      }
+
+      .demo-guide {
+        display: grid;
+        gap: 18px;
+        margin: 32px 0 0;
+        padding: 24px;
+        list-style: none;
+        counter-reset: step;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+      }
+
+      .demo-guide li {
+        display: grid;
+        grid-template-columns: 24px 1fr;
+        column-gap: 12px;
+        counter-increment: step;
+      }
+
+      .demo-guide li::before {
+        content: counter(step);
+        grid-row: span 2;
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 50%;
+        font-size: 11px;
+      }
+
+      .demo-guide strong { font-size: 13px; }
+
+      .demo-guide span {
+        color: #a1a1aa;
+        font-size: 12px;
+      }
+
+      /* Panel de configuración. El widget tiene un z-index mayor y queda
+         encima. El alto máximo deja libre el botón flotante. */
+      #demo-panel {
+        position: fixed;
+        top: 24px;
+        right: 24px;
+        z-index: 10;
+        width: 440px;
+        max-height: calc(100vh - 120px);
+        overflow-y: auto;
+        padding: 18px;
+        background: rgba(14, 14, 18, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+        font-size: 12px;
+        line-height: 1.45;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+      }
+
+      #demo-panel header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      #demo-panel h2 {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      #demo-panel button {
+        padding: 5px 8px;
+        font: inherit;
+        font-size: 11px;
+        color: #d4d4d8;
+        background: transparent;
+        border: 0;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+
+      #demo-panel button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+      #demo-panel button:focus-visible { outline: 2px solid #f4f4f5; outline-offset: 1px; }
+      #demo-panel button:disabled { opacity: .45; cursor: not-allowed; }
+
+      #demo-panel fieldset {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+
+      #demo-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .demo-label {
+        display: block;
+        margin-bottom: 4px;
+        color: #a1a1aa;
+        font-size: 12px;
+      }
+
+      .demo-segmented {
+        display: flex;
+        gap: 3px;
+        padding: 3px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+      }
+
+      #demo-panel .demo-segmented button { flex: 1; }
+
+      /* Cuatro opciones (Estado): dos columnas. */
+      .demo-segmented:has(> :nth-child(4)) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #demo-panel button[aria-pressed="true"],
+      #demo-panel #demo-save {
+        color: #09090b;
+        background: #f4f4f5;
+      }
+
+      .demo-check {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+      }
+
+      .demo-check input {
+        margin: 0;
+        accent-color: #f4f4f5;
+      }
+
+      /* Fila 4: contacto a la izquierda y botones a la derecha. */
+      .demo-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .demo-footer .demo-check { font-size: 11px; }
+
+      .demo-actions {
+        display: flex;
+        gap: 6px;
+      }
+
+      #demo-note {
+        margin: 8px 0 0;
+        color: #71717a;
+        font-size: 11px;
+      }
+
+      #demo-panel[data-collapsed="true"] { width: auto; }
+      #demo-panel[data-collapsed="true"] h2,
+      #demo-panel[data-collapsed="true"] fieldset { display: none; }
+
+      /* Bajo 1328px un chat centrado en la pantalla tocaría el panel: se centra
+         en el espacio libre (480px = panel + márgenes). Si se arrastra, no aplica. */
+      @media (min-width: 861px) and (max-width: 1327px) {
+        #atlasia-root[data-panel="bottom-center"] #atlasia-panel:not([data-dragged="true"]) {
+          left: calc((100vw - 480px) / 2);
+          max-width: calc(100vw - 496px);
+        }
+      }
+
+      /* Chat a la derecha: si la pantalla no es lo bastante alta para que quepa
+         bajo el panel, se corre a su izquierda sin perder tamaño. El umbral es
+         el alto del panel (~400px) + el de la ventana + 24px de margen. */
+      @media (min-width: 861px) and (max-height: 1079px) {
+        body:has(#demo-panel:not([data-collapsed="true"])) #atlasia-root[data-panel="bottom-right"] #atlasia-panel[data-size="lg"]:not([data-dragged="true"]) {
+          right: 480px;
+          max-width: calc(100vw - 496px);
+        }
+      }
+      @media (min-width: 861px) and (max-height: 949px) {
+        body:has(#demo-panel:not([data-collapsed="true"])) #atlasia-root[data-panel="bottom-right"] #atlasia-panel[data-size="md"]:not([data-dragged="true"]) {
+          right: 480px;
+          max-width: calc(100vw - 496px);
+        }
+      }
+      @media (min-width: 861px) and (max-height: 809px) {
+        body:has(#demo-panel:not([data-collapsed="true"])) #atlasia-root[data-panel="bottom-right"] #atlasia-panel[data-size="sm"]:not([data-dragged="true"]) {
+          right: 480px;
+          max-width: calc(100vw - 496px);
+        }
+      }
+
+      /* Entre la columna y el panel: la columna cede ancho. */
+      @media (min-width: 861px) and (max-width: 1075px) {
+        #demo-intro { max-width: calc(100vw - 488px); padding: 32px; }
+      }
+
+      /* Pantallas angostas: el panel pasa debajo del texto. */
+      @media (max-width: 860px) {
+        #demo-intro { padding: 24px 16px; }
+        #demo-panel {
+          position: static;
+          width: auto;
+          max-height: none;
+          margin: 0 16px;
+        }
+        body { padding-bottom: 100px; }
+      }
     </style>
   </head>
   <body>
+    <main id="demo-intro" hidden>
+      <span class="demo-badge">VISTA PREVIA EN VIVO</span>
+      <h1>Vista previa del agente</h1>
+      <p class="demo-subtitle">
+        Personaliza la posición, tamaño y comportamiento de tu asistente en
+        tiempo real. Los cambios guardados se reflejan automáticamente en tu
+        sitio web.
+      </p>
+      <ol class="demo-guide">
+        <li>
+          <strong>Abre el chat</strong>
+          <span>Pulsa el botón redondo de abajo para abrir o cerrar la ventana.</span>
+        </li>
+        <li>
+          <strong>Prueba las posiciones</strong>
+          <span>Cambia «Posición» y «Botón» en el panel; el chat se recarga al instante.</span>
+        </li>
+        <li>
+          <strong>Guarda la configuración</strong>
+          <span>Pulsa «Guardar». Requiere abrir esta página con «Abrir vista previa» desde tu agente.</span>
+        </li>
+      </ol>
+    </main>
+
+    <aside id="demo-panel" aria-label="Controles de prueba del widget" hidden>
+      <header>
+        <h2>Configuración del agente</h2>
+        <button type="button" id="demo-toggle" aria-expanded="true">Ocultar</button>
+      </header>
+      <fieldset id="demo-fields" disabled>
+        <div id="demo-controls"></div>
+        <div class="demo-footer">
+          <div>
+            <span class="demo-label">Contacto</span>
+            <label class="demo-check">
+              <input type="checkbox" id="demo-lead" />
+              Solicitar datos antes de chatear
+            </label>
+          </div>
+          <div class="demo-actions">
+            <button type="button" id="demo-reset">Restablecer</button>
+            <button type="button" id="demo-save">Guardar</button>
+          </div>
+        </div>
+        <p id="demo-note" role="status">Cargando configuración…</p>
+      </fieldset>
+    </aside>
+
     <script>
       (function () {
         var params = new URLSearchParams(location.search);
@@ -40,33 +356,257 @@
           }
         }
 
-        var open = params.get("open") === "1" ? ' data-atlasia-open="true"' : "";
         var welcome = (params.get("welcome") || "").slice(0, 500);
-        var welcomeAttr = welcome
-          ? ' data-atlasia-welcome="' +
-            welcome
-              .replace(/&/g, "&amp;")
-              .replace(/"/g, "&quot;")
-              .replace(/</g, "&lt;")
-              .replace(/>/g, "&gt;") +
-            '"'
-          : "";
-        document.write(
-          '<script src="' +
-            api +
-            "/widget.js?t=" +
-            Date.now() +
-            '" data-atlasia-widget="' +
-            widget +
-            '" data-atlasia-api="' +
-            api +
-            '"' +
-            welcomeAttr +
-            ' data-atlasia-preview="true"' +
-            open +
-            "></" +
-            "script>"
-        );
+        // Embebida en un iframe solo muestra el widget: sin controles.
+        var embedded = window.self !== window.top;
+
+        function mountWidget(open) {
+          var previous = document.getElementById("atlasia-root");
+          if (previous) previous.remove();
+          var oldScript = document.getElementById("demo-widget-script");
+          if (oldScript) oldScript.remove();
+
+          var script = document.createElement("script");
+          script.id = "demo-widget-script";
+          script.src = api + "/widget.js?t=" + Date.now();
+          script.setAttribute("data-atlasia-widget", widget);
+          script.setAttribute("data-atlasia-api", api);
+          script.setAttribute("data-atlasia-preview", "true");
+          if (welcome) script.setAttribute("data-atlasia-welcome", welcome);
+          if (open) script.setAttribute("data-atlasia-open", "true");
+          document.body.appendChild(script);
+        }
+
+        if (embedded) {
+          mountWidget(params.get("open") === "1");
+          return;
+        }
+
+        // Mismas opciones y valores que el panel (y que UpsertWidgetDto).
+        var sides = [
+          ["bottom-left", "Izquierda"],
+          ["bottom-center", "Centro"],
+          ["bottom-right", "Derecha"]
+        ];
+        var controls = [
+          { key: "size", label: "Tamaño ventana chat", options: [["sm", "Chico"], ["md", "Mediano"], ["lg", "Grande"]] },
+          { key: "movable", label: "Ventana", options: [[true, "Movible"], [false, "Fija"]] },
+          { key: "position", label: "Posición", options: sides },
+          { key: "buttonPosition", label: "Botón", options: sides },
+          { key: "presence", label: "Estado", options: [["online", "En línea"], ["busy", "Ocupado"], ["away", "Ausente"], ["offline", "Desconectado"]] },
+          { key: "logo", label: "Logo", options: [["headset", "Soporte"], ["atlas", "Atlas"], ["chat", "Chat"]] }
+        ];
+
+        var panel = document.getElementById("demo-panel");
+        var fields = document.getElementById("demo-fields");
+        var lead = document.getElementById("demo-lead");
+        var note = document.getElementById("demo-note");
+        var toggle = document.getElementById("demo-toggle");
+        // El panel que abrió esta pestaña guarda por nosotros con su sesión.
+        var opener = window.opener;
+        var panelOrigin = null;
+        var saveTimer = null;
+        var saveButton = document.getElementById("demo-save");
+        var configUrl = api + "/public/widgets/" + widget;
+        var realFetch = window.fetch.bind(window);
+        var serverValues = null;
+        var values = null;
+        var pending = null;
+        // La vista previa arranca centrada. Eso no se guarda en el agente
+        // salvo que se elija una opción de "Posición" o "Botón".
+        var placement = ["position", "buttonPosition"];
+        var chosen = {};
+
+        // Toma solo valores válidos; el resto sale de `base`.
+        function pick(source, base) {
+          var result = {};
+          controls.forEach(function (control) {
+            var valid = control.options.some(function (option) {
+              return option[0] === source[control.key];
+            });
+            result[control.key] = valid ? source[control.key] : base[control.key];
+          });
+          result.requireLeadForm =
+            typeof source.requireLeadForm === "boolean"
+              ? source.requireLeadForm
+              : base.requireLeadForm;
+          return result;
+        }
+
+        function fromServer(config) {
+          var result = pick(config, {
+            size: "lg",
+            position: "bottom-right",
+            buttonPosition: "bottom-right",
+            movable: true,
+            presence: "online",
+            logo: "atlas",
+            requireLeadForm: false
+          });
+          // Igual que el widget: sin posición de botón, usa la de la ventana.
+          if (!config.buttonPosition) result.buttonPosition = result.position;
+          return result;
+        }
+
+        // El widget real pide su configuración a la API; aquí se le
+        // superponen los valores elegidos en los controles.
+        window.fetch = function (input, options) {
+          var request = realFetch(input, options);
+          if (input !== configUrl || options) return request;
+          return request.then(function (res) {
+            if (!res.ok || !values) return res;
+            return res.json().then(function (config) {
+              return new Response(JSON.stringify(Object.assign(config, values)), {
+                status: res.status,
+                headers: { "Content-Type": "application/json" }
+              });
+            });
+          });
+        };
+
+        function previewValues() {
+          chosen = {};
+          return Object.assign({}, serverValues, {
+            position: "bottom-center",
+            buttonPosition: "bottom-center"
+          });
+        }
+
+        function paint() {
+          panel.querySelectorAll("button[data-key]").forEach(function (button) {
+            var selected = String(values[button.dataset.key]) === button.dataset.value;
+            button.setAttribute("aria-pressed", String(selected));
+          });
+          lead.checked = values.requireLeadForm;
+        }
+
+        function reload() {
+          var chat = document.getElementById("atlasia-panel");
+          mountWidget(!!chat && chat.classList.contains("open"));
+        }
+
+        function change(key, value) {
+          values[key] = value;
+          paint();
+          note.textContent = "Cambios sin guardar.";
+          reload();
+        }
+
+        controls.forEach(function (control) {
+          var row = document.createElement("div");
+          var label = document.createElement("span");
+          label.className = "demo-label";
+          label.textContent = control.label;
+          var group = document.createElement("div");
+          group.className = "demo-segmented";
+          group.setAttribute("role", "group");
+          group.setAttribute("aria-label", control.label);
+
+          control.options.forEach(function (option) {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.textContent = option[1];
+            button.dataset.key = control.key;
+            button.dataset.value = String(option[0]);
+            button.addEventListener("click", function () {
+              var firstChoice =
+                placement.indexOf(control.key) >= 0 && !chosen[control.key];
+              chosen[control.key] = true;
+              if (values[control.key] !== option[0]) change(control.key, option[0]);
+              else if (firstChoice) note.textContent = "Cambios sin guardar.";
+            });
+            group.appendChild(button);
+          });
+
+          row.appendChild(label);
+          row.appendChild(group);
+          document.getElementById("demo-controls").appendChild(row);
+        });
+
+        lead.addEventListener("change", function () {
+          change("requireLeadForm", lead.checked);
+        });
+
+        saveButton.addEventListener("click", function () {
+          saveButton.disabled = true;
+          note.textContent = "Guardando…";
+          var sent = Object.assign({}, values);
+          placement.forEach(function (key) {
+            if (!chosen[key]) sent[key] = serverValues[key];
+          });
+          saveTimer = setTimeout(function () {
+            saveButton.disabled = false;
+            note.textContent = "El panel no respondió. Vuelve a abrir la vista previa desde el agente.";
+          }, 10000);
+          pending = sent;
+          opener.postMessage(
+            { type: "atlasia-demo-save", widget: widget, config: sent },
+            panelOrigin
+          );
+        });
+
+        window.addEventListener("message", function (event) {
+          if (!opener || event.source !== opener || !event.data) return;
+          if (event.data.type === "atlasia-demo-ready") {
+            panelOrigin = event.origin;
+            saveButton.disabled = !serverValues;
+            return;
+          }
+          if (event.data.type !== "atlasia-demo-saved" || event.origin !== panelOrigin) return;
+          clearTimeout(saveTimer);
+          saveButton.disabled = false;
+          if (event.data.error) {
+            note.textContent = "No se guardó: " + event.data.error;
+            return;
+          }
+          serverValues = pending;
+          note.textContent = "Guardado en el agente.";
+        });
+
+        document.getElementById("demo-reset").addEventListener("click", function () {
+          values = previewValues();
+          paint();
+          note.textContent = "Configuración del agente restablecida (vista centrada).";
+          reload();
+        });
+
+        toggle.addEventListener("click", function () {
+          var collapsed = panel.dataset.collapsed !== "true";
+          panel.dataset.collapsed = String(collapsed);
+          toggle.textContent = collapsed ? "Controles" : "Ocultar";
+          toggle.setAttribute("aria-expanded", String(!collapsed));
+        });
+
+        try {
+          localStorage.removeItem("atlasia-panel-pos:" + widget);
+        } catch (error) {}
+
+        panel.hidden = false;
+        document.getElementById("demo-intro").hidden = false;
+        saveButton.disabled = true;
+        // Solo lleva el id público del widget; el panel valida quién lo envía.
+        if (opener) opener.postMessage({ type: "atlasia-demo-hello", widget: widget }, "*");
+
+        realFetch(configUrl)
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .then(function (config) {
+            serverValues = fromServer(config);
+            values = previewValues();
+            paint();
+            fields.disabled = false;
+            saveButton.disabled = !panelOrigin;
+            note.textContent = opener
+              ? "Vista centrada. La posición del agente solo cambia si eliges «Posición» o «Botón»."
+              : "Para guardar, abre esta página con «Abrir vista previa» desde el agente.";
+            mountWidget(params.get("open") !== "0");
+          })
+          .catch(function (error) {
+            note.textContent = "No se pudo cargar la configuración (" + error.message + ").";
+            mountWidget(params.get("open") !== "0");
+          });
       })();
     </script>
   </body>

@@ -21,7 +21,20 @@ Guía para trabajar en este repositorio (AtlasIA — plataforma de agentes IA co
 - Cliente HTTP hacia el backend en `frontend/src/lib/api.ts`.
 
 ### Widget (`widget/`)
-- Código del widget embebible. Nota: actualmente el script servido vive en `backend/public/widget.js`; `widget/` está reservado para su código fuente. Cualquier cambio debe reflejarse en el archivo que realmente se sirve.
+- El código fuente vive en `widget/src/` (módulos con `require` / `module.exports`):
+  - `styles.js`: todo el CSS.
+  - `icons.js`: íconos SVG.
+  - `api.js`: llamadas `fetch` a `/public/widgets/...`.
+  - `ui.js`: construcción y renderizado del DOM.
+  - `index.js`: punto de entrada; estado, `localStorage`, validación y eventos.
+- `widget/widget.js` y `backend/public/widget.js` (el que sirve la API) son **generados: no editarlos a mano**. Después de cualquier cambio en `widget/src/`, compilar desde la raíz del repo y commitear también los archivos generados:
+
+```bash
+node widget/build.js     # o: cd widget && npm run build
+```
+
+- La apariencia del widget (tamaño, posición, botón, ventana, estado, logo, contacto) se edita solo en `backend/public/demo-nuvcore.html`, que el panel abre con "Abrir vista previa" y que guarda a través de él con `postMessage`. Si cambian esos valores en `UpsertWidgetDto`, actualizar los controles de la demo y el tipo `WidgetAppearance` de `frontend/src/app/agents/[id]/page.tsx`.
+- `widget/build.js` no tiene dependencias: sigue los `require('./modulo')` desde `index.js` (solo módulos planos dentro de `src/`) y genera un único script autocontenido. Escribir JS que el navegador entienda tal cual: no hay transpilación ni minificado.
 
 ## Base de datos local
 
@@ -62,7 +75,7 @@ Cada vez que se cambie algo de lo siguiente en una capa, se debe actualizar en e
 4. **Contratos de endpoints**: si cambia una ruta, método, payload o código de error, actualizar todos los consumidores (frontend y widget).
 
 Checklist antes de dar un cambio por terminado:
-- [ ] ¿Cambié un enum, DTO, validación o endpoint? → buscar sus usos en `backend/`, `frontend/` y el widget (`widget/` y `backend/public/widget.js`).
+- [ ] ¿Cambié un enum, DTO, validación o endpoint? → buscar sus usos en `backend/`, `frontend/` y el widget (`widget/src/`, y recompilar con `node widget/build.js`).
 - [ ] Migración de Prisma creada y cliente regenerado si cambió el esquema.
 - [ ] Tests del backend actualizados y pasando.
 - [ ] Frontend compila (`npm run build` o typecheck) sin errores de tipos.

@@ -5,12 +5,6 @@ import Link from "next/link";
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
-import {
-  LOGOS,
-  STATUS,
-  type AgentLogo,
-  type AgentStatus,
-} from "@/components/AgentStatusSelector";
 import { PanelNav } from "@/components/PanelNav";
 import { Agent, API_URL, api, DocumentItem, getStoredUser } from "@/lib/api";
 import styles from "./agent.module.css";
@@ -88,23 +82,18 @@ const WELCOME_OPTIONS = [
   },
 ] as const;
 
-const SIZE_OPTIONS = [
-  { id: "sm", label: "Chico" },
-  { id: "md", label: "Mediano" },
-  { id: "lg", label: "Grande" },
-] as const;
-
-type WidgetSize = (typeof SIZE_OPTIONS)[number]["id"];
-
-const POSITION_OPTIONS = [
-  { id: "bottom-left", label: "Izquierda" },
-  { id: "bottom-center", label: "Centro" },
-  { id: "bottom-right", label: "Derecha" },
-] as const;
-
-type WidgetPosition = (typeof POSITION_OPTIONS)[number]["id"];
-
 const TEXT_FILE_EXTENSIONS = [".txt", ".md", ".csv", ".faq", ".text"];
+
+// Mismos campos que UpsertWidgetDto; el backend valida los valores.
+type WidgetAppearance = {
+  size?: string;
+  position?: string;
+  buttonPosition?: string;
+  movable?: boolean;
+  presence?: string;
+  logo?: string;
+  requireLeadForm?: boolean;
+};
 
 function documentStatusLabel(status: string) {
   switch (status) {
@@ -148,7 +137,7 @@ export default function AgentDetailPage() {
   const router = useRouter();
   const agentId = params.id;
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const previewFrameRef = useRef<HTMLIFrameElement>(null);
+  const previewWindowRef = useRef<Window | null>(null);
   const [mounted, setMounted] = useState(false);
 
   const [agent, setAgent] = useState<Agent | null>(null);
@@ -162,7 +151,6 @@ export default function AgentDetailPage() {
   >([]);
   const [instructions, setInstructions] = useState("");
   const [welcomeMessage, setWelcomeMessage] = useState("");
-  const [previewWelcome, setPreviewWelcome] = useState("");
   const [selectedWelcomeId, setSelectedWelcomeId] = useState<string | null>(
     null,
   );
@@ -183,32 +171,9 @@ export default function AgentDetailPage() {
   const [activating, setActivating] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [publishing, setPublishing] = useState(false);
-  const [previewTick, setPreviewTick] = useState(0);
   const [previewWidgetId, setPreviewWidgetId] = useState<string | null>(null);
   const [widgetStatus, setWidgetStatus] = useState<string | null>(null);
   const [previewChecked, setPreviewChecked] = useState(false);
-  const [widgetSize, setWidgetSize] = useState<WidgetSize>("lg");
-  const [savingSize, setSavingSize] = useState(false);
-  const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
-  const [sizeSaved, setSizeSaved] = useState(false);
-  const [widgetMovable, setWidgetMovable] = useState(true);
-  const [savingMovable, setSavingMovable] = useState(false);
-  const [movableSaved, setMovableSaved] = useState(false);
-  const [widgetPosition, setWidgetPosition] =
-    useState<WidgetPosition>("bottom-right");
-  const [savingPosition, setSavingPosition] = useState(false);
-  const [positionMenuOpen, setPositionMenuOpen] = useState(false);
-  const [positionSaved, setPositionSaved] = useState(false);
-  const [buttonPosition, setButtonPosition] =
-    useState<WidgetPosition>("bottom-right");
-  const [savingButton, setSavingButton] = useState(false);
-  const [buttonSaved, setButtonSaved] = useState(false);
-  const [status, setStatus] = useState<AgentStatus>("online");
-  const [logo, setLogo] = useState<AgentLogo>("atlas");
-  const [savingAppearance, setSavingAppearance] = useState(false);
-  const [appearanceSaved, setAppearanceSaved] = useState(false);
-  const [requireLeadForm, setRequireLeadForm] = useState(false);
-
   async function load() {
     const [agentData, docs] = await Promise.all([
       api<Agent>(`/agents/${agentId}`),
@@ -226,7 +191,6 @@ export default function AgentDetailPage() {
     ).map((option) => option.id);
     setSelectedInstructionIds(matchedInstructions);
     setWelcomeMessage(agentData.welcomeMessage ?? "");
-    setPreviewWelcome(agentData.welcomeMessage ?? "");
     const matchedWelcome =
       WELCOME_OPTIONS.find(
         (option) => option.value === agentData.welcomeMessage,
@@ -234,54 +198,11 @@ export default function AgentDetailPage() {
     setSelectedWelcomeId(matchedWelcome);
     setDocuments(docs);
     try {
-      const widget = await api<{
-        id: string;
-        status?: string | null;
-        size?: string | null;
-        movable?: boolean;
-        position?: string | null;
-        buttonPosition?: string | null;
-        logo?: string | null;
-        presence?: string | null;
-        requireLeadForm?: boolean;
-      }>(`/agents/${agentId}/widget`);
+      const widget = await api<{ id: string; status?: string | null }>(
+        `/agents/${agentId}/widget`,
+      );
       setPreviewWidgetId(widget.id);
       setWidgetStatus(widget.status ?? null);
-      setWidgetSize(
-        widget.size === "sm" || widget.size === "md" ? widget.size : "lg",
-      );
-      setWidgetMovable(widget.movable !== false);
-      setWidgetPosition(
-        widget.position === "bottom-left" || widget.position === "bottom-center"
-          ? widget.position
-          : "bottom-right",
-      );
-      setButtonPosition(
-        widget.buttonPosition === "bottom-left" ||
-          widget.buttonPosition === "bottom-center" ||
-          widget.buttonPosition === "bottom-right"
-          ? widget.buttonPosition
-          : widget.position === "bottom-left" ||
-              widget.position === "bottom-center"
-            ? widget.position
-            : "bottom-right",
-      );
-      if (
-        widget.logo === "headset" ||
-        widget.logo === "atlas" ||
-        widget.logo === "chat"
-      ) {
-        setLogo(widget.logo);
-      }
-      if (
-        widget.presence === "online" ||
-        widget.presence === "busy" ||
-        widget.presence === "away" ||
-        widget.presence === "offline"
-      ) {
-        setStatus(widget.presence);
-      }
-      setRequireLeadForm(widget.requireLeadForm === true);
     } catch {
       setPreviewWidgetId(null);
       setWidgetStatus(null);
@@ -291,44 +212,60 @@ export default function AgentDetailPage() {
   }
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setPreviewWelcome(welcomeMessage);
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [welcomeMessage]);
+    const previewOrigin = new URL(API_URL).origin;
 
-  function pushPreviewWelcome(text = previewWelcome) {
-    const welcome = text.trim() || "¡Hola! ¿En qué te puedo ayudar?";
-    previewFrameRef.current?.contentWindow?.postMessage(
-      { type: "atlasia-set-welcome", welcome },
-      API_URL,
-    );
-  }
+    async function onMessage(event: MessageEvent) {
+      const source = previewWindowRef.current;
+      // Solo se atiende a la pestaña que abrió este panel, para este widget.
+      if (!source || event.source !== source) return;
+      if (event.origin !== previewOrigin) return;
+      if (!previewWidgetId || event.data?.widget !== previewWidgetId) return;
 
-  useEffect(() => {
-    pushPreviewWelcome();
-  }, [previewWelcome]);
+      if (event.data.type === "atlasia-demo-hello") {
+        source.postMessage({ type: "atlasia-demo-ready" }, previewOrigin);
+        return;
+      }
+      if (event.data.type !== "atlasia-demo-save") return;
 
-  function pushPreviewBrand(nextLogo = logo, nextStatus = status) {
-    previewFrameRef.current?.contentWindow?.postMessage(
-      { type: "atlasia-set-brand", logo: nextLogo, status: nextStatus },
-      API_URL,
-    );
-  }
-
-  useEffect(() => {
-    pushPreviewBrand();
-  }, [logo, status, previewWidgetId, previewTick]);
-
-  useEffect(() => {
-    function onMessage(event: MessageEvent) {
-      if (event.origin !== API_URL) return;
-      if (event.data?.type !== "atlasia-ready") return;
-      pushPreviewBrand();
+      const {
+        size,
+        position,
+        buttonPosition,
+        movable,
+        presence,
+        logo,
+        requireLeadForm,
+      }: WidgetAppearance = event.data.config ?? {};
+      let failure = "";
+      try {
+        await api(`/agents/${agentId}/widget`, {
+          method: "PUT",
+          body: JSON.stringify({
+            size,
+            position,
+            buttonPosition,
+            movable,
+            presence,
+            logo,
+            requireLeadForm,
+          }),
+        });
+        setInfo("Apariencia del widget guardada desde la vista previa");
+      } catch (err) {
+        failure =
+          err instanceof Error
+            ? err.message
+            : "No se pudieron guardar los ajustes";
+      }
+      source.postMessage(
+        { type: "atlasia-demo-saved", error: failure },
+        previewOrigin,
+      );
     }
+
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [logo, status]);
+  }, [agentId, previewWidgetId]);
 
   useEffect(() => {
     const stored = getStoredUser();
@@ -365,7 +302,6 @@ export default function AgentDetailPage() {
     if (!option) return;
     setSelectedWelcomeId(option.id);
     setWelcomeMessage(option.value);
-    setPreviewWelcome(option.value);
   }
 
   async function saveAgent(event: FormEvent) {
@@ -379,48 +315,11 @@ export default function AgentDetailPage() {
         body: JSON.stringify({ tone, instructions, welcomeMessage }),
       });
       setAgent(updated);
-      if (previewWidgetId) {
-        await api(`/agents/${agentId}/widget`, {
-          method: "PUT",
-          body: JSON.stringify({ logo, presence: status }),
-        });
-      }
       setInfo("Agente actualizado");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar");
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function saveWidgetAppearance() {
-    if (!previewWidgetId || savingAppearance) return;
-    setError("");
-    setAppearanceSaved(false);
-    setSavingAppearance(true);
-    try {
-      await api(`/agents/${agentId}/widget`, {
-        method: "PUT",
-        body: JSON.stringify({
-          size: widgetSize,
-          position: widgetPosition,
-          buttonPosition,
-          movable: widgetMovable,
-          logo,
-          presence: status,
-          requireLeadForm,
-        }),
-      });
-      setAppearanceSaved(true);
-      setPreviewTick(Date.now());
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudieron guardar los ajustes",
-      );
-    } finally {
-      setSavingAppearance(false);
     }
   }
 
@@ -568,7 +467,6 @@ export default function AgentDetailPage() {
         body: JSON.stringify({ status: "PAUSED" }),
       });
       setAgent(updated);
-      setPreviewTick(Date.now());
       setInfo("Agente desactivado");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo desactivar");
@@ -587,138 +485,11 @@ export default function AgentDetailPage() {
         body: JSON.stringify({ status: "ACTIVE" }),
       });
       setAgent(updated);
-      setPreviewTick(Date.now());
       setInfo("Agente activado");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo activar");
     } finally {
       setActivating(false);
-    }
-  }
-
-  async function chooseWidgetSize(size: WidgetSize) {
-    if (savingSize) return;
-    setSizeSaved(false);
-    if (size === widgetSize) {
-      setSizeMenuOpen(false);
-      setSizeSaved(true);
-      return;
-    }
-    setError("");
-    setSavingSize(true);
-    try {
-      const widget = await api<{ id: string; size?: string | null }>(
-        `/agents/${agentId}/widget`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ size }),
-        },
-      );
-      const saved =
-        widget.size === "sm" || widget.size === "md" || widget.size === "lg"
-          ? widget.size
-          : size;
-      setWidgetSize(saved);
-      setSizeMenuOpen(false);
-      setSizeSaved(true);
-      setPreviewTick(Date.now());
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudo cambiar el tamaño",
-      );
-    } finally {
-      setSavingSize(false);
-    }
-  }
-
-  async function chooseWidgetPosition(position: WidgetPosition) {
-    if (savingPosition) return;
-    setPositionSaved(false);
-    if (position === widgetPosition) {
-      setPositionMenuOpen(false);
-      setPositionSaved(true);
-      return;
-    }
-    setError("");
-    setSavingPosition(true);
-    try {
-      const widget = await api<{ id: string; position?: string | null }>(
-        `/agents/${agentId}/widget`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ position }),
-        },
-      );
-      const saved =
-        widget.position === "bottom-left" || widget.position === "bottom-center"
-          ? widget.position
-          : position;
-      setWidgetPosition(saved);
-      setPositionMenuOpen(false);
-      setPositionSaved(true);
-      setPreviewTick(Date.now());
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudo cambiar la posición",
-      );
-    } finally {
-      setSavingPosition(false);
-    }
-  }
-
-  async function chooseWidgetMovable(movable: boolean) {
-    if (savingMovable || movable === widgetMovable) return;
-    setMovableSaved(false);
-    setError("");
-    setSavingMovable(true);
-    try {
-      const widget = await api<{ id: string; movable?: boolean }>(
-        `/agents/${agentId}/widget`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ movable }),
-        },
-      );
-      setWidgetMovable(widget.movable !== false);
-      setMovableSaved(true);
-      setPreviewTick(Date.now());
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudo cambiar el movimiento",
-      );
-    } finally {
-      setSavingMovable(false);
-    }
-  }
-
-  async function chooseWidgetButton(position: WidgetPosition) {
-    if (savingButton || position === buttonPosition) return;
-    setButtonSaved(false);
-    setError("");
-    setSavingButton(true);
-    try {
-      const widget = await api<{ id: string; buttonPosition?: string | null }>(
-        `/agents/${agentId}/widget`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ buttonPosition: position }),
-        },
-      );
-      const saved =
-        widget.buttonPosition === "bottom-left" ||
-        widget.buttonPosition === "bottom-center" ||
-        widget.buttonPosition === "bottom-right"
-          ? widget.buttonPosition
-          : position;
-      setButtonPosition(saved);
-      setButtonSaved(true);
-      setPreviewTick(Date.now());
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudo cambiar el botón",
-      );
-    } finally {
-      setSavingButton(false);
     }
   }
 
@@ -740,7 +511,6 @@ export default function AgentDetailPage() {
       );
       setPreviewWidgetId(widget.id);
       setWidgetStatus(widget.status);
-      setPreviewTick(Date.now());
       setInfo(`Widget publicado: ${widget.id}`);
     } catch (err) {
       setError(
@@ -749,6 +519,20 @@ export default function AgentDetailPage() {
     } finally {
       setPublishing(false);
     }
+  }
+
+  function openPreview() {
+    if (!previewWidgetId) return;
+    const query = new URLSearchParams({
+      widget: previewWidgetId,
+      api: API_URL,
+    });
+    if (welcomeMessage.trim()) query.set("welcome", welcomeMessage.trim());
+    // Sin "noopener": la pestaña necesita avisar al panel para guardar.
+    previewWindowRef.current = window.open(
+      `${API_URL}/demo-nuvcore.html?${query}`,
+      "atlasia-preview",
+    );
   }
 
   if (!mounted) return null;
@@ -796,8 +580,7 @@ export default function AgentDetailPage() {
             ) : null}
           </div>
           <p className={styles.heroSupport}>
-            Revisá el chat de tu agente, cargá conocimiento y probá cómo
-            responde.
+            Ajustá tu agente, cargá conocimiento y probá cómo responde.
           </p>
           <dl className={styles.metaRow}>
             <div>
@@ -829,8 +612,7 @@ export default function AgentDetailPage() {
         </p>
       ) : null}
 
-      <div className={styles.workspace}>
-        <div className={styles.editorPane}>
+      <div className={styles.editorPane}>
           <section className={styles.card} aria-labelledby="config-title">
             <div className={styles.cardHead}>
               <h2 id="config-title">Configuración del agente</h2>
@@ -959,6 +741,19 @@ export default function AgentDetailPage() {
                   disabled={saving}
                 >
                   {saving ? "Guardando…" : "Guardar"}
+                </button>
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  onClick={openPreview}
+                  disabled={!previewWidgetId}
+                  title={
+                    previewChecked && !previewWidgetId
+                      ? "Publicá el widget para ver la vista previa"
+                      : undefined
+                  }
+                >
+                  Abrir vista previa
                 </button>
                 <button
                   type="button"
@@ -1270,262 +1065,6 @@ export default function AgentDetailPage() {
               </form>
             </div>
           </section>
-        </div>
-
-        <aside className={styles.agentPane} aria-labelledby="preview-title">
-          <div className={styles.previewHead}>
-            <div className={styles.cardHead}>
-              <h2 id="preview-title">Así ve el chat tu visitante</h2>
-              <p className={styles.cardHelp}>
-                Este es el agente de tu cuenta. Se ve igual que en el sitio, y
-                podés revisarlo acá mientras lo entrenás.
-              </p>
-            </div>
-            <div className={styles.previewActions}>
-              <button
-                type="button"
-                className={styles.btnSecondary}
-                onClick={() => setPreviewTick(Date.now())}
-              >
-                Actualizar vista
-              </button>
-              <a
-                className={styles.previewLink}
-                href={
-                  previewWidgetId
-                    ? `${API_URL}/demo-nuvcore.html?widget=${encodeURIComponent(previewWidgetId)}&api=${encodeURIComponent(API_URL)}`
-                    : `${API_URL}/demo-nuvcore.html`
-                }
-                target="_blank"
-                rel="noreferrer"
-              >
-                Abrir en grande
-              </a>
-            </div>
-            <div className={styles.controls}>
-              <div className={styles.controlRow}>
-                <span className={styles.controlLabel}>Tamaño ventana chat</span>
-                <div
-                  className={styles.segmented}
-                  role="group"
-                  aria-label="Tamaño del chat"
-                >
-                  {SIZE_OPTIONS.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      className={`${styles.segment} ${
-                        widgetSize === option.id ? styles.segmentActive : ""
-                      }`}
-                      disabled={!previewWidgetId || savingSize}
-                      aria-pressed={widgetSize === option.id}
-                      onClick={() => void chooseWidgetSize(option.id)}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.controlRow}>
-                <span className={styles.controlLabel}>Posición</span>
-                <div
-                  className={styles.segmented}
-                  role="group"
-                  aria-label="Posición del chat"
-                >
-                  {POSITION_OPTIONS.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      className={`${styles.segment} ${
-                        widgetPosition === option.id ? styles.segmentActive : ""
-                      }`}
-                      disabled={!previewWidgetId || savingPosition}
-                      aria-pressed={widgetPosition === option.id}
-                      onClick={() => void chooseWidgetPosition(option.id)}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.controlRow}>
-                <span className={styles.controlLabel}>Botón</span>
-                <div
-                  className={styles.segmented}
-                  role="group"
-                  aria-label="Posición del botón del agente"
-                >
-                  {POSITION_OPTIONS.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      className={`${styles.segment} ${
-                        buttonPosition === option.id ? styles.segmentActive : ""
-                      }`}
-                      disabled={!previewWidgetId || savingButton}
-                      aria-pressed={buttonPosition === option.id}
-                      onClick={() => void chooseWidgetButton(option.id)}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.controlRow}>
-                <span className={styles.controlLabel}>Ventana</span>
-                <div
-                  className={styles.segmented}
-                  role="group"
-                  aria-label="Movimiento de la ventana"
-                >
-                  <button
-                    type="button"
-                    className={`${styles.segment} ${widgetMovable ? styles.segmentActive : ""}`}
-                    disabled={!previewWidgetId || savingMovable}
-                    aria-pressed={widgetMovable}
-                    onClick={() => void chooseWidgetMovable(true)}
-                  >
-                    Movible
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.segment} ${!widgetMovable ? styles.segmentActive : ""}`}
-                    disabled={!previewWidgetId || savingMovable}
-                    aria-pressed={!widgetMovable}
-                    onClick={() => void chooseWidgetMovable(false)}
-                  >
-                    Fija
-                  </button>
-                </div>
-              </div>
-
-              <div className={styles.controlRow}>
-                <span className={styles.controlLabel}>Estado</span>
-                <div
-                  className={styles.segmented}
-                  role="group"
-                  aria-label="Estado del agente"
-                >
-                  {(Object.keys(STATUS) as AgentStatus[]).map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className={`${styles.segment} ${
-                        status === option ? styles.segmentActive : ""
-                      }`}
-                      aria-pressed={status === option}
-                      onClick={() => {
-                        setAppearanceSaved(false);
-                        setStatus(option);
-                      }}
-                    >
-                      {STATUS[option].label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.controlRow}>
-                <span className={styles.controlLabel}>Logo</span>
-                <div
-                  className={styles.segmented}
-                  role="group"
-                  aria-label="Logo del agente"
-                >
-                  {(Object.keys(LOGOS) as AgentLogo[]).map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className={`${styles.segment} ${
-                        logo === option ? styles.segmentActive : ""
-                      }`}
-                      aria-pressed={logo === option}
-                      onClick={() => {
-                        setAppearanceSaved(false);
-                        setLogo(option);
-                      }}
-                    >
-                      {LOGOS[option].label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <label className={styles.switchRow}>
-                <span>
-                  <span className={styles.controlLabel}>Contacto</span>
-                  <span className={styles.switchText}>
-                    Solicitar datos de contacto antes de chatear
-                  </span>
-                </span>
-                <span className={styles.switch}>
-                  <input
-                    type="checkbox"
-                    checked={requireLeadForm}
-                    disabled={!previewWidgetId}
-                    aria-label="Solicitar datos de contacto antes de chatear"
-                    onChange={(event) => {
-                      setAppearanceSaved(false);
-                      setRequireLeadForm(event.target.checked);
-                    }}
-                  />
-                  <span className={styles.switchTrack} />
-                </span>
-              </label>
-
-              <div className={styles.controlActions}>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  disabled={!previewWidgetId || savingAppearance}
-                  onClick={() => void saveWidgetAppearance()}
-                >
-                  {savingAppearance ? "Guardando…" : "Guardar"}
-                </button>
-              </div>
-
-              <p
-                className={styles.controlStatus}
-                role="status"
-                aria-live="polite"
-              >
-                {savingAppearance ||
-                savingSize ||
-                savingPosition ||
-                savingButton ||
-                savingMovable
-                  ? "Guardando…"
-                  : appearanceSaved
-                    ? "Ajustes guardados"
-                    : sizeSaved || positionSaved || buttonSaved || movableSaved
-                      ? "Cambios guardados"
-                      : ""}
-              </p>
-            </div>
-          </div>
-          {previewWidgetId ? (
-            <iframe
-              ref={previewFrameRef}
-              className={styles.previewFrame}
-              title="Vista previa del chat del agente"
-              src={`${API_URL}/demo-nuvcore.html?widget=${encodeURIComponent(previewWidgetId)}&api=${encodeURIComponent(API_URL)}&open=1${previewTick ? `&t=${previewTick}` : ""}`}
-              onLoad={() => {
-                pushPreviewWelcome();
-                pushPreviewBrand();
-              }}
-            />
-          ) : (
-            <p className={styles.cardHelp}>
-              {previewChecked
-                ? "Publicá el widget para revisar el chat desde esta cuenta."
-                : "Cargando el chat…"}
-            </p>
-          )}
-        </aside>
       </div>
 
       <button
