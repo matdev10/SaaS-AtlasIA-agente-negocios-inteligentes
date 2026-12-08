@@ -1551,6 +1551,12 @@ module.exports = function css() {
         background: #55e5a0;
         border-radius: 50%;
       }
+           #atlasia-root:has(#atlasia-panel.open) #atlasia-fab {
+     opacity: 0;
+     pointer-events: none;
+     transform: scale(0.85);
+   }
+
 
         @media(max-width:480px) {
         #atlasia-fab,
@@ -1564,7 +1570,7 @@ module.exports = function css() {
           width: 22px;
           height: 22px;
         }
-                #atlasia-panel,
+        #atlasia-panel,
         #atlasia-root[data-panel="bottom-right"] #atlasia-panel,
         #atlasia-root[data-panel="bottom-right"][data-button="bottom-right"] #atlasia-panel {
           right: 72px;
