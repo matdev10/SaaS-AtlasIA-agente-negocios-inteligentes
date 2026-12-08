@@ -510,15 +510,21 @@ module.exports = function css() {
           width: 22px;
           height: 22px;
         }
-        #atlasia-panel,
+                #atlasia-panel,
+        #atlasia-panel[data-size="sm"],
+        #atlasia-panel[data-size="md"],
+        #atlasia-panel[data-size="lg"],
         #atlasia-root[data-panel="bottom-right"] #atlasia-panel,
         #atlasia-root[data-panel="bottom-right"][data-button="bottom-right"] #atlasia-panel {
-          right: 72px;
+          right: 20px;
+          left: 20px;
           bottom: 20px;
-          width: calc(100vw - 88px);
-          height: min(520px, calc(100dvh - 40px));
+          width: auto;
+          max-width: none;
+          height: min(540px, calc(100dvh - 40px));
           border-radius: 14px;
         }
+
 
         #atlasia-intro { padding: 14px 15px 9px; }
         #atlasia-messages { padding: 10px 13px; }
