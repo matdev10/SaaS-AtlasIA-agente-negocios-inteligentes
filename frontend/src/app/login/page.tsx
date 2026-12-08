@@ -3,13 +3,13 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bebas_Neue } from "next/font/google";
+import localFont from "next/font/local";
 import { API_URL, setSession, type AuthResponse } from "@/lib/api";
 import styles from "./login.module.css";
 
-const bebas = Bebas_Neue({
+const bebas = localFont({
+  src: "../../fonts/bebas-neue-latin.woff2",
   weight: "400",
-  subsets: ["latin"],
   display: "swap",
 });
 

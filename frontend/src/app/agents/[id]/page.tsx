@@ -1,6 +1,6 @@
 "use client";
 
-import { DM_Sans, Syne } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -9,15 +9,15 @@ import { PanelNav } from "@/components/PanelNav";
 import { Agent, API_URL, api, DocumentItem, getStoredUser } from "@/lib/api";
 import styles from "./agent.module.css";
 
-const syne = Syne({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
+const syne = localFont({
+  src: "../../../fonts/syne-latin.woff2",
+  weight: "600 800",
   variable: "--font-agent-display",
 });
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const dmSans = localFont({
+  src: "../../../fonts/dm-sans-latin.woff2",
+  weight: "400 700",
   variable: "--font-agent-body",
 });
 

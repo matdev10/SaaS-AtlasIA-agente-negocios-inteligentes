@@ -1,6 +1,6 @@
 'use client';
 
-import { DM_Sans, Syne } from 'next/font/google';
+import localFont from 'next/font/local';
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -8,15 +8,15 @@ import { useRouter } from 'next/navigation';
 import { api, AuthResponse, setSession } from '@/lib/api';
 import styles from '../auth.module.css';
 
-const syne = Syne({
-  subsets: ['latin'],
-  weight: ['600', '700', '800'],
+const syne = localFont({
+  src: '../../fonts/syne-latin.woff2',
+  weight: '600 800',
   variable: '--font-auth-display',
 });
 
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const dmSans = localFont({
+  src: '../../fonts/dm-sans-latin.woff2',
+  weight: '400 700',
   variable: '--font-auth-body',
 });
 
