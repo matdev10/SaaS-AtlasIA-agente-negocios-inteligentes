@@ -492,26 +492,33 @@ module.exports = function css() {
         border-radius: 50%;
       }
 
-      @media(max-width:480px) {
-        #atlasia-fab { width: 54px; height: 54px; }
-        #atlasia-panel {
-          right: 12px;
-          bottom: 84px;
-          width: calc(100vw - 24px);
-          max-width: calc(100vw - 24px);
-          height: min(620px,calc(100dvh - 108px));
-          border-radius: 10px;
+        @media(max-width:480px) {
+        #atlasia-fab,
+        #atlasia-root[data-button="bottom-right"] #atlasia-fab {
+          width: 42px;
+          height: 42px;
+          right: 20px;
+          bottom: 20px;
         }
-        #atlasia-root[data-panel] #atlasia-panel {
-          bottom: 84px;
-          max-width: calc(100vw - 24px);
-          max-height: calc(100dvh - 108px);
+        #atlasia-fab svg {
+          width: 22px;
+          height: 22px;
         }
-        #atlasia-root[data-panel="bottom-left"] #atlasia-panel { left: 12px; }
-        #atlasia-root[data-panel="bottom-right"] #atlasia-panel { right: 12px; }
+        #atlasia-panel,
+        #atlasia-root[data-panel="bottom-right"] #atlasia-panel,
+        #atlasia-root[data-panel="bottom-right"][data-button="bottom-right"] #atlasia-panel {
+          right: 20px;
+          bottom: 74px;
+          width: calc(100vw - 40px);
+          height: min(620px, calc(100dvh - 100px));
+          border-radius: 14px;
+        }
         #atlasia-intro { padding: 14px 15px 9px; }
+        #atlasia-messages { padding: 10px 13px; }
         #atlasia-quick { padding: 10px 13px 12px; }
+        #atlasia-footer { padding: 10px 14px 12px; }
       }
+
 
       #atlasia-panel[data-size="sm"] {
   width: 280px;
