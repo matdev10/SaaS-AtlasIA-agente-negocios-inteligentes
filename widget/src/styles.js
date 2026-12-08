@@ -14,25 +14,26 @@ module.exports = function css() {
       #atlasia-root button,
       #atlasia-root input { font: inherit; }
 
-      #atlasia-fab {
-      position: fixed;
-      z-index: 2147483001;
-      right: 24px;
-      bottom: 24px;
-      width: 44px;
-      height: 44px;
-      display: grid;
-      place-items: center;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 9999px;
-      color: #f4f4f5;
-      background: rgba(18, 18, 22, 0.85);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-      cursor: pointer;
-      transition: transform .2s, border-color .2s, background-color .2s;
-    }
+        #atlasia-fab {
+        position: fixed;
+        z-index: 2147483001;
+        right: 28px;
+        bottom: 24px;
+        width: 52px;
+        height: 52px;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 9999px;
+        color: #f4f4f5;
+        background: rgba(18, 18, 22, 0.85);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+        cursor: pointer;
+        transition: transform .2s, border-color .2s, background-color .2s;
+      }
+
 
     #atlasia-fab:hover {
       transform: translateY(-2px);
