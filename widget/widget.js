@@ -1567,8 +1567,8 @@ module.exports = function css() {
           bottom: 20px;
         }
         #atlasia-fab svg {
-          width: 22px;
-          height: 22px;
+          width: 30px;
+          height: 30px;
         }
                 #atlasia-panel,
         #atlasia-panel[data-size="sm"],
